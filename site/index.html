@@ -3,54 +3,407 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <title>사주쇼핑 — 내 사주에 부족한 기운을 채워 주는 물건</title>
-  <meta name="description" content="생년월일로 사주 원국을 계산해 부족한 오행을 찾고, 그 기운을 채워 주는 물건을 매일 골라 드리는 iOS 앱. 가족·친구 선물 추천까지.">
-  <meta property="og:title" content="사주쇼핑">
-  <meta property="og:description" content="내 사주에 부족한 기운, 물건으로 채워요.">
+  <title>사주쇼핑 — 선물 뭐 사지? 그 사람 생일만 넣으면</title>
+  <meta name="description" content="받는 사람 생일만 넣으면, 그 사람 사주에 부족한 기운을 채워 줄 선물을 이유와 함께 골라 드려요. 설치 없이 1분. 생신·생일·명절 선물 고민 끝.">
+  <meta property="og:title" content="선물 뭐 사지? 그 사람 생일만 넣으면">
+  <meta property="og:description" content="받는 사람 사주에 부족한 기운을 채워 줄 선물을 이유와 함께 골라 드려요. 설치 없이 1분.">
   <meta property="og:type" content="website">
-  <meta property="og:image" content="assets/icon-512.png">
+  <meta property="og:site_name" content="사주쇼핑">
+  <meta property="og:image" content="https://79js5b4fd5-debug.github.io/sajushopping-web/assets/icon-512.png">
   <meta name="theme-color" content="#f4f1ea" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#161512" media="(prefers-color-scheme: dark)">
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
   <link rel="stylesheet" href="assets/style.css">
+  <style>
+    .present { padding: 28px 0 24px; }
+    .present > .wrap > section { padding: 0; }  /* style.css의 section 위아래 60~80px 여백을 끈다 */
+    .present .wrap { max-width: 560px; }
+    .present h1 { font-size: clamp(28px, 7vw, 34px); line-height: 1.3; letter-spacing: -0.01em; margin: 10px 0 10px; word-break: keep-all; }
+    .present .lead { color: var(--ink-2); margin: 0 0 28px; font-size: 16px; }
+    .present h2 { font-size: 20px; line-height: 1.4; margin: 0; }
+    .muted { color: var(--ink-2); }
+    .block { margin-top: 36px; }
+    .block-head { border-top: 1.5px solid var(--ink); padding-top: 12px; margin-bottom: 12px; }
+    .block-head p { color: var(--ink-2); font-size: 14px; margin: 2px 0 0; }
+
+    /* 입력 */
+    .field { border: 0; margin: 0 0 22px; padding: 0; min-width: 0; }
+    .field > label, .field > legend { display: block; font-weight: 700; font-size: 15px; margin: 0 0 8px; padding: 0; }
+    .field .help { color: var(--ink-3); font-size: 13px; line-height: 1.55; margin: 8px 0 0; }
+    .input {
+      width: 100%; min-height: 52px; padding: 0 14px; border: 1px solid var(--ink-3); border-radius: 10px;
+      background: var(--paper); color: var(--ink); font: inherit; font-size: 17px;
+      -webkit-appearance: none; appearance: none;
+    }
+    .input:focus { outline: 2px solid var(--ink); outline-offset: 1px; border-color: var(--ink); }
+    .input:disabled { color: var(--ink-3); border-color: var(--rule); }
+    .seg { display: flex; border: 1px solid var(--ink-3); border-radius: 10px; overflow: hidden; }
+    .seg label { flex: 1; position: relative; cursor: pointer; }
+    .seg label + label { border-left: 1px solid var(--ink-3); }
+    .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .seg span {
+      display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 6px;
+      font-size: 15px; font-weight: 600; color: var(--ink-2); text-align: center; line-height: 1.3;
+    }
+    .seg input:checked + span { background: var(--ink); color: var(--paper); }
+    .seg input:focus-visible + span { outline: 2px solid var(--seal); outline-offset: -3px; }
+    /* 받는 사람: 3칸씩 두 줄 */
+    .chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .chips label { position: relative; cursor: pointer; }
+    .chips input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .chips span {
+      display: flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 6px;
+      border: 1px solid var(--ink-3); border-radius: 10px; font-size: 15px; font-weight: 600; color: var(--ink-2);
+    }
+    .chips input:checked + span { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+    .chips input:focus-visible + span { outline: 2px solid var(--seal); outline-offset: 2px; }
+    .who-name { margin-top: 10px; }
+    .two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .unit-field { position: relative; }
+    .unit-field .input { padding-right: 42px; }
+    .unit-field .unit { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); color: var(--ink-2); font-size: 17px; pointer-events: none; }
+    .text-btn {
+      font: inherit; font-size: 14px; color: var(--ink-2); background: none; border: 0; padding: 0; margin-top: 10px; cursor: pointer;
+      text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; min-height: 32px;
+    }
+    .age-year { font-weight: 700; color: var(--ink); }
+    .more-fields { border: 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); margin: 0 0 22px; }
+    .more-fields:first-of-type { border-top: 1px solid var(--rule); }
+    .more-fields > summary { padding: 14px 0; font-size: 15px; justify-content: flex-start; align-items: center; }
+    .more-fields > summary::after { margin-left: auto; }
+    .more-fields > summary .muted { font-weight: 500; }
+    .more-fields > div { padding: 6px 0 0; color: var(--ink); }
+    .time-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+    .form-error { color: var(--seal); font-weight: 600; font-size: 15px; margin: 0 0 14px; }
+    .submit { width: 100%; }
+    .fine { color: var(--ink-3); font-size: 13px; line-height: 1.6; margin: 14px 0 0; }
+    .alt { color: var(--ink-2); font-size: 14px; margin: 28px 0 0; padding-top: 16px; border-top: 1px solid var(--rule); }
+
+    /* 결과 맨 위 */
+    .head-row { display: grid; grid-template-columns: 1fr auto; gap: 16px; align-items: start; }
+    .head-row .seal { width: 76px; height: 76px; font-size: 44px; margin: 4px 0 0; }
+    .head-row .eyebrow { font-size: 15px; }
+    .lack-line { margin: 0 0 4px; font-size: 16px; font-weight: 600; }
+    .why-line { color: var(--ink-2); font-size: 15px; line-height: 1.65; margin: 12px 0 0; word-break: keep-all; }
+    .trait-line { color: var(--ink-2); font-size: 15px; line-height: 1.55; margin: 0 0 14px; word-break: keep-all; }
+    .step { display: block; font-size: 12px; font-weight: 700; letter-spacing: 0.04em; color: var(--seal); margin: 0 0 4px; }
+    .about { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+    .about p { font-size: 16px; line-height: 1.7; margin: 0; word-break: keep-all; }
+    .moment { color: var(--ink-2); font-size: 15px; line-height: 1.65; margin: 10px 0 0; word-break: keep-all; }
+    .lack-box { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--rule); }
+    .lack-box .lack-line { font-size: 19px; font-weight: 700; margin: 0; }
+    .lack-box .lack-line .kw { font-size: 15px; font-weight: 500; color: var(--ink-2); margin-left: 6px; }
+    .need { margin-top: 18px; background: var(--paper-raised); padding: 16px 18px; }
+    .need .need-main { font-size: 19px; font-weight: 700; line-height: 1.45; margin: 0 0 6px; word-break: keep-all; }
+    .need .need-hint { color: var(--ink-2); font-size: 15px; line-height: 1.6; margin: 0; word-break: keep-all; }
+    .need .lack-line { font-size: 15px; font-weight: 600; color: var(--ink-2); margin: 0 0 4px; }
+    .mini-counts { list-style: none; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 16px 0 0; padding: 0; }
+    .mini-counts li { text-align: center; background: var(--paper-raised); padding: 8px 2px 6px; }
+    .mini-counts .h { display: block; font-family: var(--serif); font-weight: 700; font-size: 20px; line-height: 1.2; }
+    .mini-counts .n { display: block; font-size: 13px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
+    .mini-counts li.low { background: var(--seal); color: var(--paper); }
+    .mini-counts li.low .n { color: var(--paper); }
+    .mini-counts li.tied { box-shadow: inset 0 0 0 1.5px var(--seal); }
+    .birth-line { color: var(--ink-3); font-size: 14px; margin: 12px 0 0; }
+    .birth-line button {
+      font: inherit; color: var(--ink-2); background: none; border: 0; padding: 0; margin-left: 8px;
+      text-decoration: underline; text-decoration-color: var(--rule); text-underline-offset: 3px; cursor: pointer;
+    }
+
+    /* 예산 칩 (결과에서 바로 바꾼다) */
+    .budget { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; }
+    .budget label { position: relative; cursor: pointer; }
+    .budget input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+    .budget span { display: inline-flex; align-items: center; min-height: 36px; padding: 0 12px; border: 1px solid var(--rule); border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--ink-2); }
+    .budget input:checked + span { border-color: var(--ink); background: var(--ink); color: var(--paper); }
+    .budget input:focus-visible + span { outline: 2px solid var(--seal); outline-offset: 2px; }
+
+    /* 상품 */
+    .disclosure-top { font-size: 13px; line-height: 1.55; color: var(--ink-3); margin: 0; }
+    .picks { list-style: none; margin: 0; padding: 0; }
+    .picks li { border-bottom: 1px solid var(--rule); padding: 16px 0; }
+    .picks h3 { font-size: 17px; line-height: 1.4; margin: 0 0 4px; }
+    .picks .reason { color: var(--ink-2); font-size: 15px; line-height: 1.6; margin: 0 0 10px; }
+    .picks .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .picks .meta { color: var(--ink-3); font-size: 14px; }
+    .picks .rocket { color: var(--water); font-weight: 700; }
+    .picks .go {
+      flex: none; display: inline-flex; align-items: center; min-height: 40px; padding: 0 14px;
+      border: 1px solid var(--ink); border-radius: 8px; font-size: 14px; font-weight: 700; text-decoration: none;
+    }
+    .picks .empty { color: var(--ink-2); }
+    .more-btn { width: 100%; margin-top: 14px; min-height: 46px; font-size: 15px; }
+
+    /* 보내기 */
+    .send { margin-top: 32px; background: var(--paper-raised); padding: 18px 16px 12px; }
+    .send h2 { font-size: 19px; margin: 0 0 4px; }
+    .send > p { color: var(--ink-2); font-size: 14px; line-height: 1.6; margin: 0 0 14px; word-break: keep-all; }
+    .send .btn { width: 100%; }
+    .send .btn + .btn { margin-top: 8px; }
+    .btn-kakao { background: #FEE500; color: rgba(0, 0, 0, 0.85); border-color: #FEE500; gap: 8px; }
+    .btn-kakao[hidden] { display: none; }
+    .btn-sm { min-height: 44px; font-size: 15px; }
+    .share-status { color: var(--ink-2); font-size: 14px; margin: 4px 0 0; min-height: 1.5em; }
+
+    /* 왜 이 선물? */
+    .why { margin-top: 28px; }
+    .why:first-of-type { border-top: 1px solid var(--rule); }
+    .why > summary { padding: 14px 0; font-size: 16px; }
+    .why > div p { margin: 0 0 10px; font-size: 15px; line-height: 1.7; color: var(--ink-2); }
+    .why > div p b { color: var(--ink); }
+
+    .cta { margin-top: 36px; background: var(--paper-raised); padding: 22px 18px; }
+    .cta h2 { margin: 0 0 6px; }
+    .cta p { color: var(--ink-2); margin: 0 0 16px; font-size: 15px; }
+    .cta .btn { width: 100%; }
+    .cta .sub { display: block; text-align: center; margin-top: 12px; font-size: 14px; color: var(--ink-2); }
+
+    [hidden] { display: none !important; }
+
+    /* 앱 소개: 입력 화면 아래에만. 결과·받은 링크 화면에서는 선물에만 집중하게 숨긴다. */
+    body:has(#form-view[hidden]) #app-intro { display: none; }
+    #app-intro { margin-top: 24px; }
+    .app-hero { padding-top: 0; }
+    .app-hero .wrap { border-top: 1.5px solid var(--ink); padding-top: 32px; }
+    .app-hero h2 { font-size: clamp(30px, 4.6vw, 48px); line-height: 1.25; letter-spacing: -0.02em; margin: 14px 0 20px; word-break: keep-all; }
+  </style>
 </head>
 <body>
   <header class="topbar">
     <div class="wrap">
       <a class="brand" href="./"><img src="assets/favicon.png" alt="">사주쇼핑</a>
       <nav>
-        <a class="hide-sm" href="#features">기능</a>
+        <a class="hide-sm" href="#app">앱 소개</a>
         <a href="privacy.html">개인정보처리방침</a>
         <a href="support.html">문의</a>
       </nav>
     </div>
   </header>
 
-  <main>
-    <section class="hero">
-      <div class="wrap">
-        <div class="hero-copy">
-          <p class="eyebrow">iOS 앱 · 무료</p>
-          <h1>내 사주에<br>부족한 기운,<br>물건으로 채워요</h1>
-          <p class="lead">태어난 날과 시각으로 사주 여덟 글자를 세우고, 그중 가장 모자란 오행을 찾아 그 기운을 채워 줄 물건을 매일 골라 드려요. 가족·친구에게 어울리는 선물도 추천해요.</p>
-          <div class="actions">
-            <a class="btn btn-ink" href="invite/">1분 테스트: 나는 무슨 형일까?</a>
-            <a class="btn btn-line" href="https://apps.apple.com/kr/app/id6838945111">App Store에서 받기</a>
-          </div>
-        </div>
-        <div class="hero-phone">
-          <img src="assets/05-today.jpg" alt="오늘 탭: 11월 24일 화요일, 오늘의 일진 임인일, 오늘 채울 기운 화" width="506" height="1100">
-        </div>
-      </div>
-    </section>
+  <main class="present">
+    <div class="wrap">
 
+      <!-- 단톡방에서 받은 선물 후보 (?to=엄마&el=earth&ids=a,b,c). 생일은 링크에 없다. -->
+      <section id="shared-view" hidden>
+        <div class="head-row">
+          <div>
+            <p class="eyebrow" id="s-eyebrow">단톡방에 올라온 선물 후보</p>
+            <h1 id="s-title"></h1>
+          </div>
+          <div class="seal" id="s-seal" aria-hidden="true"></div>
+        </div>
+        <p class="trait-line" id="s-trait" hidden></p>
+        <div class="about" id="s-about-box" hidden>
+          <span class="step">이런 사람이에요</span>
+          <p id="s-about"></p>
+        </div>
+        <div class="need">
+          <p class="lack-line" id="s-lack"></p>
+          <p class="need-main" id="s-need"></p>
+          <p class="need-hint" id="s-hint"></p>
+        </div>
+
+        <div class="block">
+          <p class="disclosure-top">이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+          <ul class="picks" id="s-picks"><li class="empty">선물을 불러오고 있어요…</li></ul>
+        </div>
+
+        <div class="cta">
+          <h2>나도 선물 골라 보기</h2>
+          <p>받는 사람 생일만 넣으면 그 사람에게 부족한 기운을 채워 줄 선물을 골라 드려요. 설치하지 않아도 돼요.</p>
+          <button class="btn btn-ink" type="button" id="s-start">다른 사람 선물 고르기</button>
+          <a class="sub" id="s-mine" href="invite/">내 기운도 궁금하다면 · 나는 무슨 형일까?</a>
+        </div>
+      </section>
+
+      <!-- 입력 -->
+      <section id="form-view">
+        <p class="eyebrow">생일 · 명절 선물 · 설치 없이 1분</p>
+        <h1>선물 뭐 사지?<br>그 사람 생일만 넣으면</h1>
+        <p class="lead">받는 사람의 사주 여덟 글자에서 가장 부족한 기운을 찾아, 그 기운을 채워 줄 선물을 골라 드려요. 왜 이 선물인지도 같이 알려 드려요.</p>
+
+        <form id="form" novalidate>
+          <fieldset class="field">
+            <legend>누구에게 줄 선물이에요?</legend>
+            <div class="chips" id="who-chips">
+              <label><input type="radio" name="who" value="엄마"><span>엄마</span></label>
+              <label><input type="radio" name="who" value="아빠"><span>아빠</span></label>
+              <label><input type="radio" name="who" value="친구"><span>친구</span></label>
+              <label><input type="radio" name="who" value="연인"><span>연인</span></label>
+              <label><input type="radio" name="who" value="동료"><span>동료</span></label>
+              <label><input type="radio" name="who" value="custom"><span>직접 입력</span></label>
+            </div>
+            <input class="input who-name" id="who-name" maxlength="20" autocomplete="off" placeholder="예: 민지, 할머니, 팀장님" aria-label="받는 사람 이름" hidden>
+          </fieldset>
+
+          <div class="field" id="birth-field">
+            <label for="birth">받는 사람 생년월일</label>
+            <input class="input" id="birth" inputmode="numeric" autocomplete="off" placeholder="예: 19660302" maxlength="10">
+            <button class="text-btn" type="button" id="age-on">몇 년생인지 모르면 나이로 넣기</button>
+          </div>
+
+          <!-- 카톡 생일(월·일)만 알 때: 만 나이로 태어난 해를 계산한다 -->
+          <div class="field" id="age-field" hidden>
+            <label for="md">받는 사람 생일과 나이</label>
+            <div class="two">
+              <input class="input" id="md" inputmode="numeric" autocomplete="off" placeholder="생일 예: 0302" maxlength="5" aria-label="생일 (월일 4자리)">
+              <div class="unit-field">
+                <input class="input" id="age" inputmode="numeric" autocomplete="off" placeholder="만 나이" maxlength="3" aria-label="만 나이">
+                <span class="unit" aria-hidden="true">세</span>
+              </div>
+            </div>
+            <p class="help" id="age-help">카톡 생일(월·일)과 만 나이로 태어난 해를 계산해요. 세는 나이(한국식)라면 1~2를 빼 주세요.</p>
+            <button class="text-btn" type="button" id="age-off">생년월일 8자리로 넣기</button>
+          </div>
+
+          <fieldset class="field">
+            <legend>양력·음력</legend>
+            <div class="seg">
+              <label><input type="radio" name="calendar" value="solar" checked><span>양력</span></label>
+              <label><input type="radio" name="calendar" value="lunar"><span>음력</span></label>
+              <label><input type="radio" name="calendar" value="lunarLeap"><span>음력 윤달</span></label>
+            </div>
+            <p class="help">부모님 생신은 음력인 경우가 많아요.</p>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>받는 사람 성별 <span class="muted">(선택)</span></legend>
+            <div class="seg">
+              <label><input type="radio" name="gender" value="female"><span>여성</span></label>
+              <label><input type="radio" name="gender" value="male"><span>남성</span></label>
+            </div>
+            <p class="help">안 고르면 남녀 공용 선물로 골라요.</p>
+          </fieldset>
+
+          <fieldset class="field">
+            <legend>예산</legend>
+            <div class="budget" id="f-budget">
+              <label><input type="radio" name="budget" value="all" checked><span>상관없음</span></label>
+              <label><input type="radio" name="budget" value="t1"><span>1만원대</span></label>
+              <label><input type="radio" name="budget" value="t2"><span>2~3만원대</span></label>
+              <label><input type="radio" name="budget" value="t3"><span>5만원 이상</span></label>
+            </div>
+          </fieldset>
+
+          <details class="more-fields" id="time-fields">
+            <summary>태어난 시간 <span class="muted" id="time-summary">(몰라도 돼요)</span></summary>
+            <div>
+              <fieldset class="field">
+                <legend>태어난 시간</legend>
+                <div class="seg">
+                  <label><input type="radio" name="ampm" value="am"><span>오전</span></label>
+                  <label><input type="radio" name="ampm" value="pm"><span>오후</span></label>
+                  <label><input type="radio" name="ampm" value="unknown" checked><span>몰라요</span></label>
+                </div>
+                <div class="time-row">
+                  <div class="unit-field">
+                    <input class="input" id="hour" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="예: 6" aria-label="시" disabled>
+                    <span class="unit" aria-hidden="true">시</span>
+                  </div>
+                  <div class="unit-field">
+                    <input class="input" id="minute" inputmode="numeric" maxlength="2" autocomplete="off" placeholder="예: 30" aria-label="분" disabled>
+                    <span class="unit" aria-hidden="true">분</span>
+                  </div>
+                </div>
+                <p class="help">몰라도 괜찮아요. 비워 두면 시간 없이 여섯 글자로 봐요. 알면 더 정확해져요.</p>
+              </fieldset>
+            </div>
+          </details>
+
+          <p class="form-error" id="form-error" role="alert" hidden></p>
+          <button class="btn btn-ink submit" type="submit">선물 골라 보기</button>
+          <p class="fine">입력한 생일은 이 브라우저 안에서만 계산해요. 어디에도 보내거나 저장하지 않아요.</p>
+        </form>
+
+        <p class="alt">내 기운이 먼저 궁금하면 <a href="invite/">나는 무슨 형일까?</a></p>
+      </section>
+
+      <!-- 결과 -->
+      <section id="result-view" hidden>
+        <!-- 1. ○○형 -->
+        <div class="head-row">
+          <div>
+            <p class="eyebrow" id="r-eyebrow"></p>
+            <h1 id="r-title"></h1>
+          </div>
+          <div class="seal" id="r-seal" aria-hidden="true"></div>
+        </div>
+        <p class="trait-line" id="r-trait"></p>
+
+        <!-- 이 사주는 어떤 사람 (assets/reading.js 일간별 글) -->
+        <div class="about">
+          <span class="step">이런 사람이에요</span>
+          <p id="r-about"></p>
+        </div>
+
+        <!-- 2. 뭐가 부족 -->
+        <div class="lack-box">
+          <span class="step">부족한 기운</span>
+          <p class="lack-line" id="r-lack"></p>
+          <ul class="mini-counts" id="r-counts" aria-label="사주 글자의 오행 개수"></ul>
+          <p class="why-line" id="r-why"></p>
+          <p class="moment" id="r-moment"></p>
+        </div>
+
+        <!-- 3. 그래서 필요한 것 -->
+        <div class="need">
+          <span class="step">그래서</span>
+          <p class="need-main" id="r-need"></p>
+          <p class="need-hint" id="r-need-hint"></p>
+        </div>
+        <p class="birth-line"><span id="r-birth"></span><button type="button" id="edit">다시 입력</button></p>
+
+        <div class="block">
+          <div class="block-head">
+            <h2 id="r-picks-title">이런 선물 어때요?</h2>
+            <p id="r-picks-hint"></p>
+          </div>
+          <div class="budget" id="r-budget">
+            <label><input type="radio" name="rbudget" value="all"><span>상관없음</span></label>
+            <label><input type="radio" name="rbudget" value="t1"><span>1만원대</span></label>
+            <label><input type="radio" name="rbudget" value="t2"><span>2~3만원대</span></label>
+            <label><input type="radio" name="rbudget" value="t3"><span>5만원 이상</span></label>
+          </div>
+          <p class="disclosure-top">이 페이지는 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
+          <ul class="picks" id="r-picks"><li class="empty">선물을 고르고 있어요…</li></ul>
+          <button class="btn btn-line more-btn" type="button" id="more">다른 선물 더 보기</button>
+        </div>
+
+        <div class="send">
+          <h2 id="send-title">가족·친구에게 물어보기</h2>
+          <p>지금 보이는 선물 후보를 단톡방에 보내서 같이 골라요. 받는 사람 생일은 링크에 들어가지 않아요.</p>
+          <button class="btn btn-kakao" type="button" id="share-kakao" hidden>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 3C6.48 3 2 6.54 2 10.9c0 2.82 1.87 5.3 4.69 6.7-.15.53-.97 3.4-1 3.62 0 0-.02.17.09.24.11.06.24.01.24.01.32-.04 3.7-2.42 4.28-2.83.55.08 1.12.12 1.7.12 5.52 0 10-3.54 10-7.86S17.52 3 12 3z"/></svg>
+            카카오톡으로 보내기
+          </button>
+          <button class="btn btn-line btn-sm" type="button" id="share">링크 보내기</button>
+          <p class="share-status" id="share-status" role="status"></p>
+        </div>
+
+        <details class="why">
+          <summary>왜 이 선물이에요?</summary>
+          <div id="r-explain"></div>
+        </details>
+
+        <div class="cta">
+          <h2>다른 사람 선물도 골라 볼까요?</h2>
+          <p>생신·생일·명절마다 받는 사람에게 맞는 선물을 골라 드려요.</p>
+          <button class="btn btn-ink" type="button" id="again">다른 사람 선물 고르기</button>
+          <a class="sub" href="invite/">내 기운도 궁금하다면 · 나는 무슨 형일까?</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- 앱 소개 -->
+  <div id="app-intro">
     <section id="elements" style="padding-top: 24px">
       <div class="wrap">
         <div class="section-head">
           <h2>다섯 가지 기운</h2>
-          <p>사주 여덟 글자는 모두 목·화·토·금·수, 다섯 기운 중 하나예요. 적게 가진 기운을 색·소재·물건으로 곁에 두어 균형을 맞춰요.</p>
+          <p>사주 여덟 글자는 모두 목·화·토·금·수, 다섯 기운 중 하나예요. 받는 사람이 적게 가진 기운을 색·소재·물건으로 곁에 두게 해 주는 게 사주쇼핑의 선물이에요.</p>
         </div>
         <div class="five">
           <div><span class="hanja" style="color: var(--wood)">木</span><strong>목 · 나무</strong><span>초록 소품과 식물로 성장 기운 채우기</span></div>
@@ -62,17 +415,33 @@
       </div>
     </section>
 
-    <section id="features" style="padding-top: 0">
+    <section class="hero app-hero" id="app">
+      <div class="wrap">
+        <div class="hero-copy">
+          <p class="eyebrow">iOS 앱 · 무료</p>
+          <h2>내 사주에 부족한 기운,<br>매일 물건으로 채워요</h2>
+          <p class="lead">태어난 날과 시각으로 사주 여덟 글자를 세우고, 그중 가장 모자란 오행을 찾아 그 기운을 채워 줄 물건을 매일 골라 드려요. 가족·친구를 저장해 두면 선물도 바로 골라요.</p>
+          <div class="actions">
+            <a class="btn btn-ink" href="https://apps.apple.com/kr/app/id6838945111">App Store에서 받기</a>
+          </div>
+        </div>
+        <div class="hero-phone">
+          <img src="assets/05-today.jpg" alt="오늘 탭: 11월 24일 화요일, 오늘의 일진 임인일, 오늘 채울 기운 화" width="506" height="1100" loading="lazy">
+        </div>
+      </div>
+    </section>
+
+    <section id="features">
       <div class="wrap">
         <div class="section-head">
-          <h2>이런 걸 할 수 있어요</h2>
+          <h2>앱으로 할 수 있는 것</h2>
           <p>사주 계산부터 오늘의 추천, 선물 고르기까지 앱 하나로.</p>
         </div>
         <ul class="features">
           <li><span class="num">一</span><h3>내 사주 원국</h3><p>만세력처럼 여덟 글자를 표로 세우고 오행을 세어 보여 줘요. 입춘·절기 시각, 진태양시, 서머타임까지 반영해요.</p></li>
           <li><span class="num">二</span><h3>오늘의 보완템</h3><p>일력 한 장처럼 오늘의 일진을 보여 주고, 내 원국과 합쳐 오늘 채울 기운과 어울리는 물건을 골라 드려요.</p></li>
           <li><span class="num">三</span><h3>내일 미리보기 · 저녁 알림</h3><p>내일 필요한 기운을 전날 저녁에 알려 드려요. 오늘 주문하면 내일 받아 볼 수 있게요.</p></li>
-          <li><span class="num">四</span><h3>선물하기</h3><p>가족·친구의 생년월일을 넣으면 그 사람에게 부족한 기운을 채워 줄 선물을 가격대별로 추천해요.</p></li>
+          <li><span class="num">四</span><h3>선물하기</h3><p>가족·친구의 생년월일을 저장해 두면 그 사람에게 부족한 기운을 채워 줄 선물을 가격대별로 추천해요.</p></li>
           <li><span class="num">五</span><h3>홈 화면 위젯</h3><p>오늘의 일진과 채울 기운을 홈 화면과 잠금 화면에서 바로 확인해요.</p></li>
           <li><span class="num">六</span><h3>공유 카드</h3><p>내 기운 카드를 이미지로 만들어 친구에게 보내고, 서로의 선물을 골라 줄 수 있어요.</p></li>
         </ul>
@@ -99,25 +468,681 @@
         <div class="note">
           <span class="label">개인정보</span>
           <div>
-            <h3>사주 정보는 내 휴대폰에만 저장돼요</h3>
-            <p>회원가입이 없어요. 생년월일과 가족·친구 정보는 기기 안에만 저장되고 운영자 서버로 보내지 않아요. 앱을 지우거나 설정에서 "모든 데이터 지우기"를 누르면 바로 사라져요. <a href="privacy.html">개인정보처리방침 보기</a></p>
+            <h3>생일은 어디에도 보내지 않아요</h3>
+            <p>회원가입이 없어요. 웹에서 넣은 생일은 브라우저 안에서만 계산하고 저장하지 않아요. 앱에 저장한 생년월일과 가족·친구 정보는 휴대폰 안에만 있고, 앱을 지우거나 설정에서 "모든 데이터 지우기"를 누르면 바로 사라져요. <a href="privacy.html">개인정보처리방침 보기</a></p>
           </div>
         </div>
       </div>
     </section>
-  </main>
+  </div>
 
   <footer>
     <div class="wrap">
-      <p class="disclosure">사주쇼핑은 쿠팡 파트너스 활동의 일환으로, 이에 따른 일정액의 수수료를 제공받습니다.</p>
       <div class="links">
         <a href="privacy.html">개인정보처리방침</a>
         <a href="support.html">지원·문의</a>
+        <a href="invite/">나는 무슨 형일까?</a>
       </div>
       <p>사주 풀이는 전통 명리 이론을 바탕으로 한 참고용 콘텐츠예요. 의학·법률·투자 판단의 근거로 쓰지 마세요.</p>
       <p>© 2026 사주쇼핑</p>
     </div>
   </footer>
+
+  <!-- 카카오톡 카드 공유. 누를 때만 쓰고, 불러오지 못해도 나머지는 그대로 동작한다. -->
+  <script src="https://t1.kakaocdn.net/kakao_js_sdk/2.7.4/kakao.min.js"
+          integrity="sha384-DKYJZ8NLiK8MN4/C5P2dtSmLQ4KwPaoqAfyA/DfmEc1VDxu4yyC7wy6K1Hs90nka" crossorigin="anonymous" async></script>
   <script src="assets/stats.js"></script>
+  <script src="assets/saju.js"></script>
+  <script src="assets/reading.js"></script>
+  <script>
+    (function () {
+      "use strict";
+      var S = window.Saju;
+      var E = S.Element;
+      var COLORS = ["var(--wood)", "var(--fire)", "var(--earth)", "var(--metal)", "var(--water)"];
+      var KAKAO_JS_KEY = "b9dedaed19f280a61f5d50c46ee6117c";
+      var COUNT = 6;
+      // 예산 칩 → 상품 가격대. "상관없음"은 앱 선물 추천처럼 1만원 이하 소품을 뺀다.
+      var BUDGET_TIER = { t1: "1만원대", t2: "2~3만원대", t3: "5만원 이상" };
+      var CHIP_GENDER = { "엄마": "female", "아빠": "male" };
+
+      function $(id) { return document.getElementById(id); }
+      function stat(name) { if (window.sajuStats) window.sajuStats(name); }
+      function josa(word, withFinal, withoutFinal) {
+        var c = word.charCodeAt(word.length - 1);
+        var final = c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 !== 0;
+        return word + (final ? withFinal : withoutFinal);
+      }
+
+      // 호칭이면 님을 붙이지 않는다. 가족 호칭은 invite·앱 ShareAddress.familyTerms와 같은 목록.
+      var FAMILY_TERMS = ["엄마", "아빠", "어머니", "아버지", "어머님", "아버님", "부모님",
+        "남편", "아내", "와이프", "신랑", "여보",
+        "할머니", "할아버지", "외할머니", "외할아버지",
+        "언니", "오빠", "누나", "형", "동생", "여동생", "남동생", "형님", "누님",
+        "아들", "딸", "이모", "고모", "삼촌", "외삼촌", "큰아빠", "큰엄마", "작은아빠", "작은엄마",
+        "장모님", "장인어른", "시어머니", "시아버지"];
+      var PLAIN_TERMS = ["친구", "연인", "동료", "직장 동료", "애인", "남자친구", "여자친구", "남친", "여친",
+        "선배", "후배", "선생님", "팀장님", "부장님", "사장님", "대표님"];
+      function whoOf(name) {
+        var n = String(name || "").trim().replace(/^우리\s+/, "");
+        if (!n) return "받는 사람";
+        if (FAMILY_TERMS.indexOf(n) >= 0 || PLAIN_TERMS.indexOf(n) >= 0) return n;
+        return /님$/.test(n) ? n : n + "님";
+      }
+
+      function radioValue(name) {
+        var el = document.querySelector('input[name="' + name + '"]:checked');
+        return el ? el.value : null;
+      }
+      function setRadio(name, value) {
+        var el = document.querySelector('input[name="' + name + '"][value="' + value + '"]');
+        if (el) el.checked = true;
+      }
+      function clearRadio(name) {
+        Array.prototype.forEach.call(document.querySelectorAll('input[name="' + name + '"]'), function (el) { el.checked = false; });
+      }
+      function onRadio(name, fn) {
+        Array.prototype.forEach.call(document.querySelectorAll('input[name="' + name + '"]'), function (el) {
+          el.addEventListener("change", fn);
+        });
+      }
+      function digitsOnly(input, max) {
+        input.addEventListener("input", function () {
+          var d = input.value.replace(/[^0-9]/g, "").slice(0, max);
+          if (d !== input.value) input.value = d;
+        });
+      }
+
+      var today = S.todayInKorea();
+
+      // MARK: 상품 목록
+
+      var productsPromise = null;
+      function products() {
+        if (!productsPromise) {
+          productsPromise = fetch("products.json", { cache: "no-cache" })
+            .then(function (res) { if (!res.ok) throw new Error(res.status); return res.json(); })
+            .then(function (doc) {
+              var seen = {};
+              return ((doc && doc.products) || []).filter(function (p) {
+                if (!S.isUsableProduct(p) || seen[p.id]) return false;
+                seen[p.id] = true;
+                return true;
+              });
+            });
+        }
+        return productsPromise;
+      }
+
+      function showProducts(list, items, emptyText) {
+        list.textContent = "";
+        if (!items.length) {
+          var empty = document.createElement("li");
+          empty.className = "empty";
+          empty.textContent = emptyText || "선물을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.";
+          list.appendChild(empty);
+          return;
+        }
+        items.forEach(function (p) {
+          var li = document.createElement("li");
+          var h = document.createElement("h3");
+          h.textContent = p.title;
+          var reason = document.createElement("p");
+          reason.className = "reason";
+          reason.textContent = p.reason || "";
+          var row = document.createElement("div");
+          row.className = "row";
+          var meta = document.createElement("span");
+          meta.className = "meta";
+          meta.textContent = p.priceRange || "";
+          var place = S.placeLabel(p);
+          if (place) meta.appendChild(document.createTextNode(" · " + place));
+          if (p.rocket) {
+            var r = document.createElement("span");
+            r.className = "rocket";
+            r.textContent = " · 로켓배송";
+            meta.appendChild(r);
+          }
+          row.appendChild(meta);
+          var a = document.createElement("a");
+          a.className = "go";
+          a.href = p.partnerUrl;
+          a.rel = "sponsored noopener";
+          a.textContent = "쿠팡에서 보기";
+          a.addEventListener("click", function () { stat("present-coupang"); });
+          row.appendChild(a);
+          li.appendChild(h);
+          li.appendChild(reason);
+          li.appendChild(row);
+          list.appendChild(li);
+        });
+      }
+
+      // MARK: 받은 링크 (?to=엄마&el=earth&ids=a,b,c)
+
+      var params = new URLSearchParams(window.location.search);
+      var sharedEl = E.fromName(params.get("el"));
+      var sharedDM = /^[0-9]$/.test(params.get("dm") || "") ? Number(params.get("dm")) : null;
+      // 앱의 선물 링크(gift/ → 여기로)에는 보낸 사람 이름(from)과 그 사람의 부족한 기운(lack)이 있다.
+      var sharedFrom = (params.get("from") || "").trim().slice(0, 20);
+      var sharedFromLack = E.fromName(params.get("lack"));
+      var sharedIDs = (params.get("ids") || "").split(",").map(function (s) { return s.trim(); })
+        .filter(function (s) { return /^[a-z0-9-]{1,60}$/.test(s); }).slice(0, COUNT);
+
+      /** "엄마에게 필요한 건" / "토(土) 기운" 두 줄 (기운 이름이 중간에서 끊기지 않게). */
+      function titleWithBreak(el, first, second) {
+        el.textContent = "";
+        el.appendChild(document.createTextNode(first));
+        el.appendChild(document.createElement("br"));
+        el.appendChild(document.createTextNode(second));
+      }
+
+      /** reading.js에서 성격(사람들이 보는 모습)과 부족할 때 모습만 꺼낸다. */
+      function readingOf(dayMaster, lack, dominant) {
+        var out = { look: "", moment: "" };
+        if (!window.SajuReading) return out;
+        window.SajuReading.personal({ dayMaster: dayMaster, lack: lack, dominant: dominant }).forEach(function (sec) {
+          if (sec.key === "look") out.look = sec.body;
+          if (sec.key === "lack") out.moment = sec.body;
+        });
+        return out;
+      }
+
+      /** "토 기운을 채우면 마음의 중심이 잡혀요." (타입 요약의 뒷문장) */
+      function gainOf(type) {
+        var parts = type.summary.split(". ");
+        return parts.slice(1).join(". ");
+      }
+
+      function paintSeal(el, element) {
+        el.textContent = E.hanja(element);
+        el.style.background = COLORS[element];
+      }
+
+      function showShared() {
+        var to = (params.get("to") || "").trim().slice(0, 20);
+        var who = to ? whoOf(to) : "";
+        var content = S.content(sharedEl);
+        $("s-eyebrow").textContent = sharedFrom
+          ? josa(whoOf(sharedFrom), "이", "가") + " 고른 " + (who ? who + " " : "") + "선물 후보"
+          : (who ? "단톡방에 올라온 " + who + " 선물 후보" : "단톡방에 올라온 선물 후보");
+        // 내 기운 보기: 보낸 사람 정보가 있으면 invite에서 서로 맞춰 볼 수 있게 넘긴다.
+        var mine = new URLSearchParams();
+        if (sharedFrom) mine.set("from", sharedFrom);
+        if (sharedFromLack !== null) mine.set("lack", E.key(sharedFromLack));
+        if (mine.toString()) $("s-mine").href = "invite/?" + mine.toString();
+        if (sharedDM !== null) {
+          var type = S.sajuType(sharedDM, sharedEl);
+          if (who) titleWithBreak($("s-title"), josa(who, "은", "는"), type.name);
+          else $("s-title").textContent = type.name;
+          $("s-trait").textContent = type.trait;
+          $("s-trait").hidden = false;
+          var look = readingOf(sharedDM, sharedEl, null).look;
+          if (look) { $("s-about").textContent = look; $("s-about-box").hidden = false; }
+        } else {
+          titleWithBreak($("s-title"), (who ? who + "에게 " : "") + "필요한 건", E.label(sharedEl) + " 기운");
+        }
+        $("s-lack").textContent = (who ? who + " 사주에 " : "사주에 ") + josa(E.label(sharedEl) + " 기운", "이", "가") + " 부족해서";
+        $("s-need").textContent = "그래서 " + E.korean(sharedEl) + " 기운을 채워 줄 선물을 골랐어요";
+        $("s-hint").textContent = content.fillHint;
+        paintSeal($("s-seal"), sharedEl);
+        document.title = (who ? who + " " : "") + "선물 후보 — 사주쇼핑";
+        $("form-view").hidden = true;
+        $("shared-view").hidden = false;
+        stat("present-shared-open");
+        products().then(function (all) {
+          var byID = {};
+          all.forEach(function (p) { byID[p.id] = p; });
+          var picked = sharedIDs.map(function (id) { return byID[id]; }).filter(Boolean);
+          // 목록에서 빠진 상품은 같은 기운 선물로 채운다.
+          if (picked.length < Math.min(COUNT, Math.max(sharedIDs.length, 3))) {
+            var more = S.pick(all, sharedEl, { count: COUNT, seed: "shared-" + sharedIDs.join(","), filter: "gift",
+              avoiding: picked.map(function (p) { return p.id; }) });
+            picked = picked.concat(more).slice(0, Math.max(sharedIDs.length, 3));
+          }
+          showProducts($("s-picks"), picked);
+        }).catch(function () { showProducts($("s-picks"), []); });
+      }
+
+      $("s-start").addEventListener("click", function () {
+        if (window.history && history.replaceState) history.replaceState(null, "", window.location.pathname);
+        $("shared-view").hidden = true;
+        $("form-view").hidden = false;
+        window.scrollTo(0, 0);
+      });
+
+      // MARK: 입력
+
+      var whoName = $("who-name");
+      onRadio("who", function () {
+        var v = radioValue("who");
+        whoName.hidden = v !== "custom";
+        if (v === "custom") whoName.focus();
+        if (CHIP_GENDER[v]) setRadio("gender", CHIP_GENDER[v]);
+        else if (v !== "custom") clearRadio("gender");
+      });
+
+      var ageMode = false;
+      function setAgeMode(on) {
+        ageMode = on;
+        $("birth-field").hidden = on;
+        $("age-field").hidden = !on;
+        if (on) { stat("present-age-mode"); $("md").focus(); }
+        else $("birth").focus();
+      }
+      $("age-on").addEventListener("click", function () { setAgeMode(true); });
+      $("age-off").addEventListener("click", function () { setAgeMode(false); });
+      digitsOnly($("md"), 4);
+      digitsOnly($("age"), 3);
+
+      function parseBirth(value) {
+        var parts = String(value || "").split(/[^0-9]+/).filter(Boolean);
+        var y, m, d;
+        if (parts.length === 3) {
+          y = +parts[0]; m = +parts[1]; d = +parts[2];
+        } else {
+          var digits = parts.join("");
+          if (digits.length !== 8) return null;
+          y = +digits.slice(0, 4); m = +digits.slice(4, 6); d = +digits.slice(6, 8);
+        }
+        if (!(y > 0 && m > 0 && d > 0)) return null;
+        return { year: y, month: m, day: d };
+      }
+
+      /** 월일 4자리 + 만 나이 → 생년월일. 올해 생일이 지났으면 (올해 - 나이)년생, 아직이면 1년 더 앞. */
+      function birthFromAge() {
+        var md = $("md").value, ageText = $("age").value;
+        if (md.length < 3) return { error: "생일을 월일 4자리로 넣어 주세요. 예: 3월 2일 → 0302" };
+        var m = +md.slice(0, md.length - 2), d = +md.slice(-2);
+        if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return { error: "생일을 확인해 주세요. 예: 3월 2일 → 0302" };
+        if (!/^[0-9]{1,3}$/.test(ageText) || +ageText > 120) return { error: "만 나이를 숫자로 넣어 주세요." };
+        var age = +ageText;
+        var passed = m < today.month || (m === today.month && d <= today.day);
+        return { year: today.year - age - (passed ? 0 : 1), month: m, day: d };
+      }
+      function updateAgeHelp() {
+        var r = birthFromAge();
+        var help = $("age-help");
+        help.textContent = "";
+        if (r.error) {
+          help.textContent = "카톡 생일(월·일)과 만 나이로 태어난 해를 계산해요. 세는 나이(한국식)라면 1~2를 빼 주세요.";
+          return;
+        }
+        var b = document.createElement("span");
+        b.className = "age-year";
+        b.textContent = r.year + "년생";
+        help.appendChild(b);
+        help.appendChild(document.createTextNode("으로 볼게요. 아니면 나이를 고쳐 주세요."));
+      }
+      $("md").addEventListener("input", updateAgeHelp);
+      $("age").addEventListener("input", updateAgeHelp);
+
+      var hourInput = $("hour"), minuteInput = $("minute");
+      digitsOnly(hourInput, 2);
+      digitsOnly(minuteInput, 2);
+      /** 접힌 줄에 넣은 시간을 보여 준다: "(오전 6시 30분)" / "(몰라도 돼요)" */
+      function updateTimeSummary() {
+        var ampm = radioValue("ampm");
+        var h = hourInput.value.trim(), m = minuteInput.value.trim();
+        var known = ampm && ampm !== "unknown" && h;
+        $("time-summary").textContent = known
+          ? "(" + (+h >= 13 ? "" : (ampm === "pm" ? "오후 " : "오전 ")) + (+h) + "시" + (m ? " " + (+m) + "분" : "") + ")"
+          : "(몰라도 돼요)";
+      }
+      onRadio("ampm", function () {
+        var unknown = radioValue("ampm") === "unknown";
+        hourInput.disabled = unknown;
+        minuteInput.disabled = unknown;
+        if (!unknown) hourInput.focus();
+        updateTimeSummary();
+      });
+      hourInput.addEventListener("input", updateTimeSummary);
+      minuteInput.addEventListener("input", updateTimeSummary);
+
+      function showError(message) {
+        var el = $("form-error");
+        el.textContent = message;
+        el.hidden = !message;
+      }
+
+      function readForm() {
+        var who = radioValue("who");
+        if (!who) return { error: "누구에게 줄 선물인지 골라 주세요." };
+        var name = who === "custom" ? whoName.value.trim().slice(0, 20) : who;
+        if (!name) return { error: "받는 사람 이름이나 호칭을 넣어 주세요." };
+
+        var birth;
+        if (ageMode) {
+          birth = birthFromAge();
+          if (birth.error) return birth;
+        } else {
+          birth = parseBirth($("birth").value);
+          if (!birth) return { error: "생년월일 8자리를 넣어 주세요. 예: 19660302" };
+        }
+        var calendar = radioValue("calendar") || "solar";
+        if (calendar !== "solar" && (birth.month > 12 || birth.day > 30)) return { error: "음력 날짜를 확인해 주세요." };
+
+        var hour = null, minute = null;
+        var ampm = radioValue("ampm");
+        var hText = hourInput.value.trim(), mText = minuteInput.value.trim();
+        if (ampm && ampm !== "unknown" && hText) {
+          var h = +hText;
+          if (h > 23) return { error: "시는 1~12 사이 숫자로 넣어 주세요.", time: true };
+          if (mText && +mText > 59) return { error: "분은 0~59 사이 숫자로 넣어 주세요.", time: true };
+          if (h >= 13) hour = h;
+          else if (h === 0) hour = 0;
+          else hour = (h % 12) + (ampm === "pm" ? 12 : 0);
+          minute = mText ? +mText : 0;
+        }
+        return {
+          name: name,
+          birth: { year: birth.year, month: birth.month, day: birth.day, calendar: calendar, hour: hour, minute: minute },
+          gender: radioValue("gender") || null,
+          budget: radioValue("budget") || "all"
+        };
+      }
+
+      // MARK: 결과
+
+      var current = null; // { name, who, birth, chart, lack, audience, budget, round, shown: [ids], picks: [] }
+
+      function birthLine(b) {
+        var cal = b.calendar === "solar" ? "양력" : (b.calendar === "lunarLeap" ? "음력 윤달" : "음력");
+        var s = b.year + "년 " + b.month + "월 " + b.day + "일 (" + cal + ")";
+        if (b.hour == null) s += " · 시간 모름";
+        else s += " · " + b.hour + "시" + (b.minute ? " " + b.minute + "분" : "");
+        return s;
+      }
+
+      function render() {
+        var c = current.chart;
+        var lack = current.lack;
+        var content = S.content(lack);
+        var type = S.chartType(c);
+        var who = current.who;
+
+        // 1. ○○형
+        $("r-eyebrow").textContent = josa(who, "은", "는");
+        $("r-title").textContent = type.name;
+        $("r-trait").textContent = type.trait + " · " + type.dayMasterName + " 일간";
+        paintSeal($("r-seal"), lack);
+
+        // 이런 사람이에요 + 부족하면 이래요 (앱·invite의 더 읽어 보기와 같은 글)
+        var reading = readingOf(c.dayMaster, lack, c.analysis.primaryDominant);
+        $("r-about").textContent = reading.look;
+        $("r-moment").textContent = reading.moment;
+
+        // 2. 뭐가 부족
+        var lackLine = $("r-lack");
+        lackLine.textContent = josa(E.label(lack) + " 기운", "이", "가") + " 부족해요";
+        var kw = document.createElement("span");
+        kw.className = "kw";
+        kw.textContent = content.keywords;
+        lackLine.appendChild(kw);
+
+        // 여덟(여섯) 글자 오행 개수: 왜 이 기운인지 한눈에
+        var countsList = $("r-counts");
+        countsList.textContent = "";
+        var counts = c.analysis.counts;
+        // 가장 부족한 기운과 개수가 같은 다른 기운 (예: 토 0, 수 0)
+        var tied = c.analysis.lacking.filter(function (e) { return e !== lack && counts[e] === counts[lack]; });
+        E.all.forEach(function (e) {
+          var li = document.createElement("li");
+          if (e === lack) li.className = "low";
+          else if (tied.indexOf(e) >= 0) li.className = "tied";
+          var hz = document.createElement("span");
+          hz.className = "h";
+          hz.textContent = E.hanja(e);
+          var n = document.createElement("span");
+          n.className = "n";
+          n.textContent = E.korean(e) + " " + counts[e];
+          li.appendChild(hz);
+          li.appendChild(n);
+          countsList.appendChild(li);
+        });
+        var total = counts.reduce(function (t, n) { return t + n; }, 0);
+        var names = [lack].concat(tied).map(function (e) { return E.korean(e); });
+        var subject = names.length > 1 ? names.slice(0, -1).map(function (n) { return josa(n, "과", "와"); }).join(" ") + " " + josa(names[names.length - 1], "이", "가")
+          : josa(names[0], "이", "가");
+        $("r-why").textContent = "사주 " + (total === 8 ? "여덟" : "여섯") + " 글자 중 " + subject + " " + counts[lack] + "개예요." +
+          (names.length > 1 ? " 그중 " + josa(E.korean(lack), "이", "가") + " 가장 부족해요." : "");
+
+        // 3. 그래서 필요한 것
+        $("r-need").textContent = who + "에게는 " + E.label(lack) + " 기운을 채워 줄 선물이 필요해요";
+        var needHint = $("r-need-hint");
+        needHint.textContent = content.fillHint;
+        needHint.appendChild(document.createElement("br"));
+        needHint.appendChild(document.createTextNode(gainOf(type)));
+        document.title = who + " 선물 · " + type.name + " — 사주쇼핑";
+        $("r-birth").textContent = birthLine(current.birth);
+
+        $("r-picks-title").textContent = who + "에게 필요한 선물";
+        $("r-picks-hint").textContent = E.korean(lack) + " 기운을 채워 주는 물건 중에서 골랐어요" +
+          (current.audience.gender ? "." : ". 성별을 안 골라서 남녀 공용으로 골랐어요.");
+        setRadio("rbudget", current.budget);
+        $("send-title").textContent = who + " 선물, 같이 고르기";
+
+        // 왜 이 선물이에요?
+        var explain = $("r-explain");
+        explain.textContent = "";
+        var p1 = document.createElement("p");
+        p1.textContent = content.lackDescription;
+        var p2 = document.createElement("p");
+        var b2 = document.createElement("b");
+        b2.textContent = josa(type.name, "은", "는") + " 어떻게 정해져요?";
+        p2.appendChild(b2);
+        p2.appendChild(document.createTextNode(" 사주에서 나 자신을 뜻하는 글자(일간)와 가장 부족한 기운을 합쳐서 지었어요. " +
+          who + "의 일간은 " + type.dayMasterName + ", 부족한 기운은 " + E.label(lack) + josa(E.korean(lack), "이에요", "예요").slice(E.korean(lack).length) + "."));
+        var p3 = document.createElement("p");
+        p3.textContent = c.isTimeKnown ? "태어난 시간까지 넣어서 여덟 글자로 봤어요."
+          : "태어난 시간을 몰라서 여섯 글자로 봤어요. 시간을 알면 부족한 기운이 달라질 수 있어요.";
+        explain.appendChild(p1);
+        explain.appendChild(p2);
+        explain.appendChild(p3);
+
+        $("form-view").hidden = true;
+        $("shared-view").hidden = true;
+        $("result-view").hidden = false;
+        showPicks();
+      }
+
+      function budgetPool(all, budget) {
+        var tier = BUDGET_TIER[budget];
+        return tier ? all.filter(function (p) { return p.priceRange === tier; }) : all;
+      }
+
+      function showPicks() {
+        var list = $("r-picks");
+        products().then(function (all) {
+          var pool = budgetPool(all, current.budget);
+          var seed = "present-" + current.seedBase + "-" + current.budget + "-" + current.round;
+          var opts = { count: COUNT, seed: seed, filter: current.budget === "all" ? "gift" : "all",
+            season: S.seasonOfMonth(today.month), audience: current.audience, avoiding: current.shown };
+          var picks = S.pick(pool, current.lack, opts);
+          if (picks.length < COUNT && current.shown.length) {
+            // 이 예산에서 다 봤으면 처음부터 다시
+            current.shown = [];
+            opts.avoiding = [];
+            picks = S.pick(pool, current.lack, opts);
+          }
+          current.picks = picks;
+          picks.forEach(function (p) { if (current.shown.indexOf(p.id) < 0) current.shown.push(p.id); });
+          showProducts(list, picks, "이 예산에는 맞는 선물이 아직 없어요. 다른 예산을 골라 주세요.");
+        }).catch(function () { showProducts(list, []); });
+      }
+
+      $("form").addEventListener("submit", function (event) {
+        event.preventDefault();
+        var r = readForm();
+        if (r.error) {
+          if (r.time) { $("time-fields").open = true; hourInput.focus(); }
+          showError(r.error);
+          return;
+        }
+        var chart;
+        try {
+          chart = S.chart({ year: r.birth.year, month: r.birth.month, day: r.birth.day, calendar: r.birth.calendar,
+            hour: r.birth.hour, minute: r.birth.minute });
+        } catch (e) { showError(e.message || "날짜를 확인해 주세요."); return; }
+        showError("");
+        var b = r.birth;
+        current = {
+          name: r.name, who: whoOf(r.name), birth: b, chart: chart, lack: chart.analysis.primaryLacking,
+          audience: S.makeAudience(r.gender, chart.input.year, today), budget: r.budget, round: 0, shown: [], picks: [],
+          // 같은 사람이면 같은 선물이 먼저 나오게 (브라우저 안에서만 쓰는 값)
+          seedBase: [b.year, b.month, b.day, b.calendar, b.hour, b.minute, r.gender].join(".")
+        };
+        stat("present-submit");
+        render();
+        window.scrollTo(0, 0);
+      });
+
+      onRadio("rbudget", function () {
+        if (!current) return;
+        current.budget = radioValue("rbudget");
+        setRadio("budget", current.budget);
+        current.round = 0;
+        current.shown = [];
+        stat("present-budget");
+        showPicks();
+      });
+
+      $("more").addEventListener("click", function () {
+        if (!current) return;
+        current.round += 1;
+        stat("present-more");
+        showPicks();
+      });
+
+      $("edit").addEventListener("click", function () {
+        $("result-view").hidden = true;
+        $("form-view").hidden = false;
+        window.scrollTo(0, 0);
+      });
+      $("again").addEventListener("click", function () {
+        $("form").reset();
+        whoName.hidden = true;
+        hourInput.disabled = true;
+        minuteInput.disabled = true;
+        updateTimeSummary();
+        $("time-fields").open = false;
+        if (ageMode) setAgeMode(false);
+        updateAgeHelp();
+        current = null;
+        $("result-view").hidden = true;
+        $("form-view").hidden = false;
+        window.scrollTo(0, 0);
+      });
+
+      // MARK: 보내기 (받는 사람 생일은 넣지 않는다: 호칭·기운·상품 id만)
+
+      function shareURL() {
+        var url = new URL(window.location.pathname, window.location.href);
+        url.searchParams.set("to", current.name);
+        url.searchParams.set("el", E.key(current.lack));  // 한글을 넣으면 공유 문구에 %EC%88%98처럼 보인다
+        url.searchParams.set("dm", String(current.chart.dayMaster));  // 일간(0~9): 받은 쪽에서 ○○형을 보여 준다
+        url.searchParams.set("ids", current.picks.map(function (p) { return p.id; }).join(","));
+        return url.toString();
+      }
+      function giftShare() {
+        var who = current.who;
+        var label = E.label(current.lack);
+        var typeName = S.chartType(current.chart).name;
+        return {
+          url: shareURL(),
+          title: who + " 선물 후보 " + current.picks.length + "개",
+          description: josa(who, "은", "는") + " " + typeName + ". " + label + " 기운을 채워 줄 선물이에요. 이 중에 뭐가 좋을까?",
+          message: who + " 선물 후보 골라 봤어. " + josa(who, "은", "는") + " " + josa(typeName, "이라", "라") + " " + josa(label + " 기운", "이", "가") + " 부족하대. 이 중에 뭐가 좋을까?",
+          button: "선물 후보 보기",
+          imageKey: E.key(current.lack)
+        };
+      }
+
+      if (KAKAO_JS_KEY) $("share-kakao").hidden = false;
+
+      function sendKakao(share, status) {
+        var K = window.Kakao;
+        if (!K) { status.textContent = "카카오톡 공유를 불러오지 못했어요. \"링크 보내기\"를 눌러 주세요."; return; }
+        try {
+          if (!K.isInitialized()) K.init(KAKAO_JS_KEY);
+          var link = { mobileWebUrl: share.url, webUrl: share.url };
+          K.Share.sendDefault({
+            objectType: "feed",
+            content: {
+              title: share.title,
+              description: share.description,
+              imageUrl: new URL("assets/share/" + share.imageKey + ".png", window.location.href).toString(),
+              imageWidth: 800,
+              imageHeight: 400,
+              link: link
+            },
+            buttons: [{ title: share.button, link: link }]
+          });
+          status.textContent = "";
+        } catch (e) {
+          status.textContent = "카카오톡 공유를 열지 못했어요. \"링크 보내기\"를 눌러 주세요.";
+        }
+      }
+
+      function copyWithSelection(s, focusAfter) {
+        var area = document.createElement("textarea");
+        area.value = s;
+        area.setAttribute("readonly", "");
+        area.style.position = "fixed";
+        area.style.top = "0";
+        area.style.left = "0";
+        area.style.opacity = "0";
+        area.style.fontSize = "16px";
+        document.body.appendChild(area);
+        var ok = false;
+        try {
+          area.focus();
+          area.select();
+          area.setSelectionRange(0, s.length);
+          ok = document.execCommand("copy");
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(area);
+        if (focusAfter) focusAfter.focus();
+        return ok;
+      }
+      function shareLink(share, status, button) {
+        var all = share.message + "\n" + share.url;
+        var copied = "링크를 복사했어요. 단톡방에 붙여 넣어 보내 주세요.";
+        status.textContent = "";
+        function copy() {
+          if (copyWithSelection(all, button)) status.textContent = copied;
+          else if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(all).then(function () { status.textContent = copied; },
+              function () { status.textContent = "이 브라우저에서는 바로 보낼 수 없어요. Safari나 Chrome에서 열어 다시 눌러 주세요."; });
+          } else status.textContent = "이 브라우저에서는 바로 보낼 수 없어요. Safari나 Chrome에서 열어 다시 눌러 주세요.";
+        }
+        if (navigator.share) {
+          navigator.share({ title: "사주쇼핑", text: share.message, url: share.url }).catch(function (e) {
+            if (e && e.name === "AbortError") return;
+            copy();
+          });
+          return;
+        }
+        copy();
+      }
+
+      $("share-kakao").addEventListener("click", function () {
+        if (!current || !current.picks.length) return;
+        stat("present-share-kakao");
+        sendKakao(giftShare(), $("share-status"));
+      });
+      $("share").addEventListener("click", function () {
+        if (!current || !current.picks.length) return;
+        stat("present-share-link");
+        shareLink(giftShare(), $("share-status"), $("share"));
+      });
+
+      // MARK: 시작
+
+      if (sharedEl !== null && sharedIDs.length) showShared();
+    })();
+  </script>
 </body>
 </html>

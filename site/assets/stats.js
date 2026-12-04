@@ -4,7 +4,7 @@
 // 주소의 ?from=이름 같은 값은 보내지 않게 경로(pathname)만 센다.
 (function () {
   "use strict";
-  var CODE = "";
+  var CODE = "sajushopping";
 
   /** 공유 버튼 같은 행동을 센다 (예: "share-kakao"). 통계가 꺼져 있으면 아무것도 안 한다. */
   window.sajuStats = function (name) {
